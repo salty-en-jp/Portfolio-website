@@ -95,6 +95,31 @@ textarea {
   font-size: 15px;
 }
 
+.steps {
+  margin: 0 0 14px;
+  padding-left: 1.4em;
+  color: #333;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.steps li + li {
+  margin-top: 2px;
+}
+
+/* スマホでは、最初の画面にスタートが入るよう、作者の紹介をこのタブのいちばん下へ */
+@media (max-width: 699px) {
+  #talk {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #talk > .about-note {
+    order: 99;
+    margin: 24px 0 0;
+  }
+}
+
 .about-note {
   margin: 0 0 28px;
   color: #595959;
