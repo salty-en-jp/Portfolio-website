@@ -762,3 +762,16 @@ textarea {
     padding: 8px 4px;
   }
 }
+
+.dlg-arrived {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #eef6f1;
+}
+
+.dlg-arrived p {
+  margin: 0 0 8px;
+  color: #2d6a4f;
+  font-weight: 600;
+}

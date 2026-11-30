@@ -116,7 +116,7 @@
     }
     const span = Math.max(1, ride.dest - ride.start);
     el.car.style.setProperty("--progress", String((ride.floor - ride.start) / span));
-    el.floorLabel.textContent = ride.floor + "F → " + ride.dest + "F";
+    el.floorLabel.textContent = ride.floor >= ride.dest ? ride.dest + "F に到着" : ride.floor + "F → " + ride.dest + "F";
   }
 
   function renderHints(firstTurn) {
@@ -231,6 +231,7 @@
     ride.facilities = facilitiesFor(ride);
     el.summary.hidden = true;
     el.setup.hidden = true;
+    document.querySelectorAll(".dlg-arrived").forEach((x) => x.remove());
     el.stage.hidden = false;
     el.log.replaceChildren();
     el.status.textContent = "";
@@ -396,10 +397,28 @@
     save(state);
     track("dlg_arrive", { dest: ride.dest, evaluated, new_expr: fresh.length });
 
-    renderSummary({ evaluated, fresh, found, unlockedNow, turns: ride.judged.length });
-    el.stage.hidden = true;
-    el.setup.hidden = false;
-    renderSetup();
+    // 着いてもすぐには切りかえない。会話を見返してから、ボタンでふりかえりへ進む
+    const result = { evaluated, fresh, found, unlockedNow, turns: ride.judged.length };
+    el.turn.hidden = true;
+    el.hints.replaceChildren();
+    el.status.textContent = "";
+    const box = document.createElement("div");
+    box.className = "dlg-arrived";
+    box.append(h("p", ride.dest + "F に着きました。会話を見返してから、ふりかえりに進みましょう。"));
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "primary";
+    go.textContent = "ふりかえりを見る";
+    go.addEventListener("click", () => {
+      box.remove();
+      renderSummary(result);
+      el.setup.hidden = false;
+      renderSetup();
+      el.summary.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+    box.append(go);
+    el.status.after(box);
+    go.focus({ preventScroll: true });
   }
 
   function li(text) {
