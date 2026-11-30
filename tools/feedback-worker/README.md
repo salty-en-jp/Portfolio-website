@@ -1,6 +1,6 @@
 # Elevator Talk フィードバック用 Worker
 
-Elevator Talk（`works/elevator-talk/`）から呼ばれ、Gemini API に英文を送ってフィードバックを返す中継サーバーです。
+Elevator Talk（`works/elevator-talk/`、公開中：https://salty-en-jp.github.io/Portfolio-website/works/elevator-talk/ ）から呼ばれ、Gemini API に英文を送ってフィードバックを返す中継サーバーです。
 APIキーをWebページに置かないために使います。
 
 ## セットアップ（Cloudflare の管理画面）

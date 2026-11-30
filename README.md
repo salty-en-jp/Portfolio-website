@@ -1,83 +1,32 @@
 # Portfolio | 塩田 颯
 
-GitHub Pagesで公開するためのポートフォリオサイトです。
+**公開中のサイト：https://salty-en-jp.github.io/Portfolio-website/**
+
+さいたまIT・WEB専門学校 プロジェクトマネージャー専攻（4年制、2028年卒業予定）の塩田 颯のポートフォリオサイトです。GitHub Pages で公開しています。
 
 ## Overview
 
-Webアプリケーションやゲームなど、興味を持ったものを企画・実装し、
-試行錯誤しながら形にしてきた制作物をまとめています。
-
+企画と仕様づくり、動作確認を自分で担当し、AI と一緒に学習支援の Web アプリやゲームを形にしています。
 このサイトでは、主に以下の内容を紹介しています。
 
-- About：制作に対する考え方
-- Skills：これまで使用してきた技術
-- Works：制作したWebアプリケーション
-- Activities：学校での活動・掲載実績
+- About：制作に対する考え方と経歴
+- Skills：できること（企画・仕様化、プロジェクト管理、AI を使った開発）と、使ったことのある技術
+- Works：制作した作品（それぞれ、自分と AI の担当を明記）
+- Activities：学校での活動・ボランティア
 
-## Main Work
+## Works
 
-### Educational Video Creator
-
-動画学習を管理するWebアプリケーションのプロトタイプです。
-
-自宅PCをサーバーとして使用し、LAN内の端末から動画教材を視聴できます。
-単純な動画再生だけではなく、視聴状況をサーバー側で管理し、
-学習の進捗を確認できる仕組みを実装しています。
-
-主な機能：
-
-- 動画のストリーミング再生
-- 5秒ごとのハートビートによる再生位置の送信
-- 視聴済み区間の管理
-- シークによる飛ばし見への対策
-- 極端な倍速再生への対策
-- 動画途中へのクイズ挿入
-- クイズ不正解時の巻き戻し
-- ログイン機能
-- 管理者画面
-- 動画教材のアップロード・管理
-
-使用技術：
-
-- Python
-- FastAPI
-- JavaScript
-- HTML / CSS
-- Uvicorn
-
-Repository:
-
-https://github.com/salty-en-jp/Educational_video_creator
-
-## Skills
-
-### Frontend
-
-- HTML
-- CSS
-- JavaScript
-
-### Backend
-
-- Python
-- FastAPI
-- WebSocket
-
-### Development
-
-- Git
-- GitHub
+| # | 作品 | 内容 | リンク |
+|---|---|---|---|
+| 01 | Educational Video Creator | 動画学習を「再生しただけ」で終わらせないための学習管理システム（Python / FastAPI） | [紹介](https://salty-en-jp.github.io/Portfolio-website/#work-evc)・[リポジトリ](https://github.com/salty-en-jp/Educational_video_creator) |
+| 02 | Elevator Talk | エレベーターピッチの考え方で、30〜60秒で英語を話し切る練習ツール（JavaScript / Gemini API） | [使ってみる](https://salty-en-jp.github.io/Portfolio-website/works/elevator-talk/)・[紹介](https://salty-en-jp.github.io/Portfolio-website/#work-et)・[仕様書](docs/elevator-talk-spec.md)・[コード](works/elevator-talk/) |
+| 03 | メカローグライク | 機体を組み上げて20分間を生き抜く3Dメカのローグライク・アクション（Three.js） | [遊んでみる](https://mech-roguelike.pages.dev/)・[紹介](https://salty-en-jp.github.io/Portfolio-website/#work-mech) |
 
 ## Activities
 
-### 学生プレス / 学生ブログ
-
-さいたまIT・WEB専門学校の学生プレスの活動として、
-学校公式サイトに掲載される学生ブログを執筆しました。
-
-掲載記事：
-
-https://www.siw.ac.jp/archives/4059
+- 学生ブログ（さいたまIT・WEB専門学校 学生プレス）：https://www.siw.ac.jp/archives/4059
+- 蛍めぐり祭のボランティア（2015年〜）：https://ecomuseum.visitor-center.jp/hotaru/
+- 保育園 キラここキッズ軽井沢のボランティアスタッフ（英語指導、教材とカリキュラムの構成）
 
 ## Design
 
@@ -96,6 +45,7 @@ https://www.siw.ac.jp/archives/4059
 ├── analytics.js     # GA4 の独自イベント（タグ本体は各ページの <head> 直下）
 ├── favicon.svg      # ブラウザのタブに表示するアイコン
 ├── ogp.png          # SNS共有時のプレビュー画像（1200×630）
+├── sitemap.xml      # 検索エンジン向けのページ一覧（Google Search Console に登録）
 ├── images/          # 作品ごとの画像・動画
 │   ├── evc/                     # Educational Video Creator
 │   ├── elevator-talk/           # Elevator Talk（ページ用 OGP 画像を含む）
@@ -109,6 +59,13 @@ https://www.siw.ac.jp/archives/4059
 │   └── feedback-worker/         # AIフィードバック用の中継サーバー（Cloudflare Workers）
 └── README.md
 ```
+
+## 開発メモ
+
+- 自分の確認やテストのアクセスを GA4 に数えないよう、使う端末・ブラウザで一度だけ `https://salty-en-jp.github.io/Portfolio-website/?notrack` を開く（`?track` で元に戻る）
+- CSS・JS を更新したら、各ページの `?v=日付` を新しくする（GitHub Pages のキャッシュ対策）
+- ページを増やしたら `sitemap.xml` にも追加する
+- 計画と、あとでやることは `docs/roadmap.md` にまとめている
 
 ## License
 

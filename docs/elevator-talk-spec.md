@@ -1,5 +1,7 @@
 # Elevator Talk（仮）仕様書 v0.1
 
+公開中のツール：https://salty-en-jp.github.io/Portfolio-website/works/elevator-talk/
+
 ## 目的
 
 **「場面とセリフの型があれば、とっさに英語を話し切れるか」を確かめる。**
