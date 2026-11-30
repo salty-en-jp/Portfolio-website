@@ -55,7 +55,7 @@
 │   ├── elevator-talk-spec.md    # 英語学習ツールの仕様書
 │   └── elevator-talk-dialogue-spec.md  # 対話モードの企画・仕様
 ├── works/
-│   └── elevator-talk/           # 英語学習ツール Elevator Talk（静的ページ）
+│   └── elevator-talk/           # 英語学習ツール Elevator Talk（静的ページ。building.js は対話モード用のビルの施設 1〜100F）
 ├── tools/
 │   └── feedback-worker/         # AIフィードバック用の中継サーバー（Cloudflare Workers）
 └── README.md
