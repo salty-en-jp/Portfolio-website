@@ -1,4 +1,7 @@
 // Elevator Talk のAIフィードバック用 中継サーバー（Cloudflare Workers）
+// 2つの使い方がある
+//   ・フィードバック：{ text, theme, level, templates } → よかったところと改善ポイント
+//   ・対話モード：{ mode: "chat", action, role, floor, dest, history, facilities } → 相手の返事と、学習者の発言の判定
 //
 // 必要な設定（Cloudflare の管理画面で登録する。コードには書かない）
 //   GEMINI_API_KEY  … シークレット。Google AI Studio で発行したAPIキー
@@ -40,6 +43,58 @@ const RESPONSE_SCHEMA = {
   required: ["good_points", "improvements"]
 };
 
+// ---------- 対話モード ----------
+// 相手の役はサーバー側で決めておき、ページからはキーだけを受け取る
+const ROLES = {
+  shopper: "a shopper who came to this building to buy something",
+  staff: "a staff member of one of the shops in this building, on a short break",
+  tourist: "a tourist visiting the city for the first time",
+  gym: "someone on the way back from the gym in this building",
+  student: "a student from the same school as the learner",
+  worker: "an office worker who works near this building"
+};
+const MAX_TURN_CHARS = 300;
+const MAX_HISTORY = 12;
+
+const CHAT_SYSTEM_PROMPT = `You are a friendly stranger riding an elevator with a Japanese learner of English.
+The building is a playful, imaginary building. You can see a list of facilities on nearby floors.
+
+How to talk:
+- Use easy English for beginners (CEFR A2): short sentences, common words, at most 2 sentences per reply.
+- Ask at most one question per reply, so the learner always knows what to answer.
+- Stay in your role, talk like a real person in an elevator, and never say you are an AI.
+- You may naturally bring up one of the listed facilities (for example, where you are going or what you like there).
+- If the learner asks about a facility, answer using its detail (translate it into easy English).
+- Do not correct the learner's English. Feedback is given later.
+- If the learner's message is "(silence)", reassure them kindly and ask an easier question.
+
+What to return:
+- reply: what you say next. For action "open", start a short conversation (greet and ask one easy question).
+  For action "close", you are getting off: react to the learner briefly and say a friendly goodbye, with no question.
+- judge: only about the learner's latest message (ignore it for action "open").
+  - relevant: true if the message responds to what you said, or is a reasonable way to start a conversation when the learner speaks first. Grammar mistakes do not matter. "(silence)" is false.
+  - expressions: up to 4 useful conversational chunks (2 to 6 words) that the learner actually wrote, copied exactly.
+  - facility_id: the id of a listed facility that the learner talked about or responded to in this message, or "" if none.
+  - asked_about_facility: true only if the learner asked a question about that facility.`;
+
+const CHAT_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    reply: { type: "STRING" },
+    judge: {
+      type: "OBJECT",
+      properties: {
+        relevant: { type: "BOOLEAN" },
+        expressions: { type: "ARRAY", items: { type: "STRING" } },
+        facility_id: { type: "STRING" },
+        asked_about_facility: { type: "BOOLEAN" }
+      },
+      required: ["relevant", "expressions", "facility_id", "asked_about_facility"]
+    }
+  },
+  required: ["reply", "judge"]
+};
+
 function isAllowed(origin, env) {
   if (ALLOWED_ORIGINS.includes(origin)) return true;
   return env.ALLOW_LOCALHOST === "true" && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
@@ -54,6 +109,104 @@ function json(body, status, headers) {
 
 function clean(list, max, mapItem) {
   return (Array.isArray(list) ? list : []).slice(0, max).map(mapItem).filter(Boolean);
+}
+
+async function callGemini(env, systemPrompt, userPrompt, schema, temperature) {
+  const model = env.GEMINI_MODEL || DEFAULT_MODEL;
+  let upstream;
+  try {
+    upstream = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          generationConfig: {
+            temperature,
+            responseMimeType: "application/json",
+            responseSchema: schema
+          }
+        })
+      }
+    );
+  } catch (e) {
+    return { error: "upstream_unreachable", status: 502 };
+  }
+  if (!upstream.ok) {
+    // 429 は無料枠の上限に達したとき
+    return { error: "upstream", upstreamStatus: upstream.status, status: upstream.status === 429 ? 429 : 502 };
+  }
+  try {
+    const data = await upstream.json();
+    return { value: JSON.parse(data.candidates[0].content.parts[0].text) };
+  } catch (e) {
+    return { error: "bad_upstream_response", status: 502 };
+  }
+}
+
+async function handleChat(body, env, cors) {
+  const action = ["open", "reply", "close"].includes(body.action) ? body.action : "reply";
+  const roleKey = Object.prototype.hasOwnProperty.call(ROLES, body.role) ? body.role : "shopper";
+  const toInt = (v, min, max, fallback) => {
+    const n = Math.floor(Number(v));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  };
+  const floor = toInt(body.floor, 1, 100, 1);
+  const dest = toInt(body.dest, 2, 100, 2);
+  const history = clean(body.history, MAX_HISTORY, (h) =>
+    h && (h.who === "me" || h.who === "partner")
+      ? { who: h.who, text: String(h.text || "").slice(0, MAX_TURN_CHARS) }
+      : null
+  );
+  const facilities = clean(body.facilities, 8, (f) =>
+    f && /^f\d{1,3}$/.test(String(f.id))
+      ? {
+          id: String(f.id),
+          floor: toInt(f.floor, 1, 100, 1),
+          name: String(f.name || "").slice(0, 80),
+          detail: String(f.detail || "").slice(0, 80)
+        }
+      : null
+  );
+  if (action !== "open") {
+    const last = history[history.length - 1];
+    if (!last || last.who !== "me") return json({ error: "bad_request" }, 400, cors);
+  }
+  const total = history.reduce((n, h) => n + h.text.length, 0);
+  if (total > MAX_CHARS * 3) return json({ error: "invalid_length" }, 400, cors);
+
+  const userPrompt = [
+    `Action: ${action}`,
+    `Your role: ${ROLES[roleKey]}`,
+    `The elevator is at ${floor}F and the learner is going up to ${dest}F.`,
+    "Facilities on nearby floors (id / floor / name / detail in Japanese):",
+    ...(facilities.length ? facilities.map((f) => `- ${f.id} / ${f.floor}F / ${f.name} / ${f.detail}`) : ["- (none)"]),
+    "Conversation so far (partner = you, me = the learner):",
+    ...(history.length ? history.map((h) => `${h.who}: ${h.text}`) : ["(nothing yet)"])
+  ].join("\n");
+
+  const result = await callGemini(env, CHAT_SYSTEM_PROMPT, userPrompt, CHAT_SCHEMA, 0.8);
+  if (result.error) return json({ error: result.error, status: result.upstreamStatus }, result.status, cors);
+
+  const v = result.value || {};
+  const j = v.judge || {};
+  const lastMine = action === "open" ? "" : history[history.length - 1].text.toLowerCase();
+  const facilityIds = facilities.map((f) => f.id);
+  return json({
+    reply: String(v.reply || "").slice(0, MAX_TURN_CHARS),
+    judge: action === "open" ? null : {
+      relevant: j.relevant === true && lastMine !== "(silence)",
+      // 本人が実際に書いた言い回しだけを残す
+      expressions: clean(j.expressions, 4, (e) => {
+        const t = String(e || "").trim().slice(0, 60);
+        return t && lastMine.includes(t.toLowerCase()) ? t : null;
+      }),
+      facility_id: facilityIds.includes(j.facility_id) ? j.facility_id : "",
+      asked_about_facility: j.asked_about_facility === true && facilityIds.includes(j.facility_id)
+    }
+  }, 200, cors);
 }
 
 export default {
@@ -81,6 +234,8 @@ export default {
       return json({ error: "bad_request" }, 400, cors);
     }
 
+    if (body.mode === "chat") return handleChat(body, env, cors);
+
     const text = String(body.text || "").trim();
     if (text.length < 3 || text.length > MAX_CHARS) {
       return json({ error: "invalid_length" }, 400, cors);
@@ -97,41 +252,9 @@ export default {
       text
     ].join("\n");
 
-    const model = env.GEMINI_MODEL || DEFAULT_MODEL;
-    let upstream;
-    try {
-      upstream = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-            generationConfig: {
-              temperature: 0.3,
-              responseMimeType: "application/json",
-              responseSchema: RESPONSE_SCHEMA
-            }
-          })
-        }
-      );
-    } catch (e) {
-      return json({ error: "upstream_unreachable" }, 502, cors);
-    }
-
-    if (!upstream.ok) {
-      // 429 は無料枠の上限に達したとき
-      return json({ error: "upstream", status: upstream.status }, upstream.status === 429 ? 429 : 502, cors);
-    }
-
-    let feedback;
-    try {
-      const data = await upstream.json();
-      feedback = JSON.parse(data.candidates[0].content.parts[0].text);
-    } catch (e) {
-      return json({ error: "bad_upstream_response" }, 502, cors);
-    }
+    const result = await callGemini(env, SYSTEM_PROMPT, userPrompt, RESPONSE_SCHEMA, 0.3);
+    if (result.error) return json({ error: result.error, status: result.upstreamStatus }, result.status, cors);
+    const feedback = result.value || {};
 
     return json({
       good_points: clean(feedback.good_points, 3, (g) => String(g).slice(0, 300)),

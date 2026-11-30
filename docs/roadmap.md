@@ -83,7 +83,8 @@ gantt
 - [ ] GitHub の整理（プロフィールのピン留め、Educational_video_creator の README）
 - [ ] 連絡先に就活用の Gmail を載せる（スマホで通知が届くようにしてから）
 - [ ] サイト全体の表記を見直し、誤解を招く書き方がないか確認する（肩書き、人数、「使われた」「評価された」などの強さ、AI との分担）
-- [ ] Elevator Talk 対話モードの企画と仕様を決める（`docs/elevator-talk-dialogue-spec.md` の「未決定のこと」）
+- [x] Elevator Talk 対話モードの企画と仕様を決める（`docs/elevator-talk-dialogue-spec.md`、v0.5）
+- [ ] 対話モードの MVP を公開する：Cloudflare に新しい中継サーバーを反映 → `?dialogue` で試す → `config.js` の `dialogueEnabled` を true に（手順は `tools/feedback-worker/README.md`）
 
 ## 届いた反応
 

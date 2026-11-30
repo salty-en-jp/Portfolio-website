@@ -14,6 +14,21 @@ APIキーをWebページに置かないために使います。
    - `GEMINI_MODEL`（任意）：Google AI Studio で使えるモデル名。未設定なら `gemini-3.5-flash-lite`
 4. Worker のURL（`https://elevator-talk-feedback.<アカウント名>.workers.dev`）を `works/elevator-talk/config.js` の `feedbackEndpoint` に書く
 
+## 対話モード用に更新する（2026-11-30 版）
+
+対話モード（試作）のために、会話の API を足しました。いつものフィードバックはそのまま使えます。
+
+1. Cloudflare の管理画面で `elevator-talk-feedback` を開き、**コードを編集** で中身を新しい `worker.js` に置き換えて **デプロイ**（変数とシークレットはそのまま）
+2. 公開中の Elevator Talk に `?dialogue` を付けて開き（`https://salty-en-jp.github.io/Portfolio-website/works/elevator-talk/?dialogue`）、「対話モード」タブで 2F まで乗ってみる
+3. 相手が話しかけてきて、返事を送ると「到着しました」まで進めば成功。`works/elevator-talk/config.js` の `dialogueEnabled` を `true` にすると、`?dialogue` なしでもタブが出る
+
+会話の API（`mode: "chat"`）は、次を受け取って、相手の返事と、学習者の発言の判定を返します。
+
+- 受け取る：`action`（open／reply／close）、`role`（相手の役のキー。中身はサーバー側で決めている）、`floor`、`dest`、`history`（直近12件まで、1件300文字まで）、`facilities`（近くの階の施設。8件まで、ID は `f数字` だけ）
+- 返す：`reply`（相手のことば）、`judge`（`relevant`：相手の話に応じた返事か、`expressions`：本人が実際に書いた言い回しだけ、`facility_id`：受け取った施設の ID だけ、`asked_about_facility`）
+
+1回の乗車で AI を呼ぶ回数は、行き先までの階数＋1回（相手から話しかけるとき）です。Google AI Studio の無料枠の残りに気をつけてください。
+
 ## 守り
 
 - `https://salty-en-jp.github.io` 以外のページからの呼び出しは拒否する
