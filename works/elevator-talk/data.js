@@ -1,29 +1,34 @@
-// テーマとセリフの型。英語が自然かどうかは本人が確認する。
+// テーマとセリフの型。examples はレベル0（見本を読み上げる）で使う、型を埋めた見本の文。英語が自然かどうかは本人が確認する。
 window.THEMES = [
   {
     id: "intro",
     title: "自己紹介",
-    templates: ["Hi, I'm ___.", "I'm a student at ___.", "In my free time, I ___."]
+    templates: ["Hi, I'm ___.", "I'm a student at ___.", "In my free time, I ___."],
+    examples: ["Hi, I'm Yuki.", "I'm a student at an IT college in Saitama.", "In my free time, I play video games with my friends."]
   },
   {
     id: "food",
     title: "好きな食べ物",
-    templates: ["My favorite food is ___.", "I like it because ___.", "The best place to eat it is ___."]
+    templates: ["My favorite food is ___.", "I like it because ___.", "The best place to eat it is ___."],
+    examples: ["My favorite food is ramen.", "I like it because it warms me up on cold days.", "The best place to eat it is a small shop near my school."]
   },
   {
     id: "weekend",
     title: "週末の予定",
-    templates: ["This weekend, I'm going to ___.", "I'm looking forward to it because ___.", "If it rains, I'll ___."]
+    templates: ["This weekend, I'm going to ___.", "I'm looking forward to it because ___.", "If it rains, I'll ___."],
+    examples: ["This weekend, I'm going to visit my grandparents.", "I'm looking forward to it because I haven't seen them for a long time.", "If it rains, I'll watch movies at home."]
   },
   {
     id: "place",
     title: "おすすめの場所",
-    templates: ["You should visit ___.", "It's famous for ___.", "The best time to go is ___."]
+    templates: ["You should visit ___.", "It's famous for ___.", "The best time to go is ___."],
+    examples: ["You should visit Karuizawa.", "It's famous for its cool summers and beautiful forests.", "The best time to go is in autumn."]
   },
   {
     id: "lately",
     title: "最近ハマっていること",
-    templates: ["Lately, I've been into ___.", "I got into it when ___.", "What I like most about it is ___."]
+    templates: ["Lately, I've been into ___.", "I got into it when ___.", "What I like most about it is ___."],
+    examples: ["Lately, I've been into vibe coding.", "I got into it when I made my first game.", "What I like most about it is that I can try ideas quickly."]
   }
 ];
 

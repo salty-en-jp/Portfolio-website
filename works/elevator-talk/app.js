@@ -58,28 +58,58 @@
     return THEMES[Number(el.theme.value)];
   }
 
+  // 場所法：型を階に割り当てる。「何階で何を話したか」で順番を思い出せるようにする
+  const FLOOR_SLOTS = [
+    { label: "1–2F", floors: [1, 2] },
+    { label: "3F", floors: [3] },
+    { label: "4–5F", floors: [4, 5] }
+  ];
+
   function visibleTemplates() {
     const level = Number(el.level.value);
-    const all = currentTheme().templates;
-    return level === 1 ? all : level === 2 ? all.slice(0, 1) : [];
+    const theme = currentTheme();
+    if (level === 0) return theme.examples || theme.templates;
+    return level === 1 ? theme.templates : level === 2 ? theme.templates.slice(0, 1) : [];
+  }
+
+  function addFloorItem(label, text, slot, extraClass) {
+    const li = document.createElement("li");
+    if (extraClass) li.className = extraClass;
+    if (slot !== null) li.dataset.slot = String(slot);
+    const tag = document.createElement("span");
+    tag.className = "floor-tag";
+    tag.textContent = label;
+    li.append(tag, document.createTextNode(text));
+    el.templates.append(li);
   }
 
   function renderTheme() {
     el.themeTitle.textContent = currentTheme().title;
     el.templates.replaceChildren();
     const list = visibleTemplates();
+    el.templates.classList.toggle("has-floors", list.length > 0);
     if (list.length === 0) {
       const li = document.createElement("li");
       li.className = "muted";
       li.textContent = "型なし。自由に話してみましょう。";
       el.templates.append(li);
     }
-    list.forEach((text) => {
-      const li = document.createElement("li");
-      li.textContent = text;
-      el.templates.append(li);
-    });
+    list.forEach((text, i) => addFloorItem(FLOOR_SLOTS[i].label, text, i));
+    if (list.length === 1) addFloorItem("3–5F", "続きは自由に", 1, "muted-item");
     if (!running) resetTimer();
+  }
+
+  // いま何階か → その階の型を強調し、話し終えた型は薄くする
+  function highlightFloor(floor) {
+    const current = running ? FLOOR_SLOTS.findIndex((s) => s.floors.includes(floor)) : -1;
+    el.templates.querySelectorAll("li[data-slot]").forEach((li) => {
+      const slot = Number(li.dataset.slot);
+      const isCurrent = slot === current || (li.classList.contains("muted-item") && running && current >= 1);
+      li.classList.toggle("is-current", isCurrent);
+      li.classList.toggle("is-past", running && current > slot && !li.classList.contains("muted-item"));
+      if (isCurrent) li.setAttribute("aria-current", "step");
+      else li.removeAttribute("aria-current");
+    });
   }
 
   // 設定のまとめ表示（スマホでは設定をたたみ、この1行だけ見せる）
@@ -121,6 +151,7 @@
     el.seconds.textContent = String(Math.ceil(remaining));
     el.floor.textContent = floor + "F";
     el.car.style.setProperty("--progress", String(progress));
+    highlightFloor(floor);
   }
 
   function resetTimer() {
@@ -282,7 +313,7 @@
       return;
     }
     const done = history.filter((h) => h.result === "done").length;
-    const byLevel = [1, 2, 3].map((lv) => {
+    const byLevel = [0, 1, 2, 3].map((lv) => {
       const rows = history.filter((h) => h.level === lv);
       if (rows.length === 0) return null;
       const ok = rows.filter((h) => h.result === "done").length;

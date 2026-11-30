@@ -331,6 +331,51 @@ button:disabled {
   margin: 4px 0;
 }
 
+.templates.has-floors {
+  padding-left: 0;
+  list-style: none;
+}
+
+.templates.has-floors li {
+  display: flex;
+  align-items: baseline;
+}
+
+.templates.has-floors .floor-tag {
+  flex: none;
+}
+
+.floor-tag {
+  display: inline-block;
+  min-width: 3.4em;
+  margin-right: 10px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #eef1f6;
+  color: #3a4250;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  vertical-align: 2px;
+}
+
+.templates li.muted-item {
+  color: #777;
+}
+
+.templates li.is-current {
+  font-weight: 600;
+}
+
+.templates li.is-current .floor-tag {
+  background: #222;
+  color: #fff;
+}
+
+.templates li.is-past {
+  color: #9a9a9a;
+}
+
 .templates .muted {
   list-style: none;
   margin-left: -20px;
