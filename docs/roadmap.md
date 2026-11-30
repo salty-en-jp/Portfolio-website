@@ -1,5 +1,7 @@
 # リニューアル計画
 
+公開中のサイト：https://salty-en-jp.github.io/Portfolio-website/
+
 締め切り：2026-11-02
 
 ```mermaid
