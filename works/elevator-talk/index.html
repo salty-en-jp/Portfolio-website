@@ -38,8 +38,8 @@
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261130">
-  <script src="../../analytics.js?v=20261130" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261130b">
+  <script src="../../analytics.js?v=20261130b" defer></script>
 </head>
 <body>
   <header class="bar">
@@ -58,8 +58,8 @@
       <h1>Elevator Talk</h1>
       <p class="lead">エレベーターピッチ（エレベーターに乗っている30秒〜1分で要点を伝える話し方）を、英語の練習にしました。面接の「1分で自己紹介してください」の練習にも使えます。</p>
       <ol class="steps">
-        <li><strong>テーマとレベルを選ぶ</strong>（はじめての人はレベル1がおすすめ）</li>
-        <li><strong>スタートを押して話す</strong>：エレベーターが5階に着くまでに、型を手がかりに英語で話し切る</li>
+        <li><strong>テーマとレベルを選ぶ</strong>（はじめての人はレベル0か1がおすすめ）</li>
+        <li><strong>スタートを押して話す</strong>：1–2F、3F、4–5F と、階ごとに型を1つずつ話していく</li>
         <li><strong>AI に直してもらう</strong>：直された文は「違和感チェック」タブで復習できます</li>
       </ol>
       <p class="about-note">
@@ -81,7 +81,8 @@
           </label>
           <label>レベル
             <select id="level">
-              <option value="1">1：型を3つ使う</option>
+              <option value="0">0：見本を読み上げる</option>
+            <option value="1" selected>1：型を3つ使う</option>
               <option value="2">2：最初の型だけ</option>
               <option value="3">3：型なし</option>
             </select>
@@ -107,10 +108,10 @@
         <div class="card">
           <p class="card-label">THEME</p>
           <p class="theme-title" id="themeTitle">自己紹介</p>
-          <ul class="templates" id="templates">
-            <li>Hi, I'm ___.</li>
-            <li>I'm a student at ___.</li>
-            <li>In my free time, I ___.</li>
+          <ul class="templates has-floors" id="templates">
+            <li data-slot="0"><span class="floor-tag">1–2F</span>Hi, I'm ___.</li>
+            <li data-slot="1"><span class="floor-tag">3F</span>I'm a student at ___.</li>
+            <li data-slot="2"><span class="floor-tag">4–5F</span>In my free time, I ___.</li>
           </ul>
           <p class="timer"><span id="floor">1F</span><span id="seconds">30</span></p>
         </div>
@@ -176,8 +177,8 @@
     <p>入力内容と記録は、このブラウザの中にだけ保存されます。このページでは、利用状況の把握のために Google アナリティクス（Cookie を使用）を利用しています。<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer">データの扱いについて</a></p>
   </footer>
 
-  <script src="config.js?v=20261130"></script>
-  <script src="data.js?v=20261130"></script>
-  <script src="app.js?v=20261130"></script>
+  <script src="config.js?v=20261130b"></script>
+  <script src="data.js?v=20261130b"></script>
+  <script src="app.js?v=20261130b"></script>
 </body>
 </html>
