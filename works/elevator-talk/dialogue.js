@@ -439,7 +439,8 @@
     fb.textContent = "AIに改善ポイントを聞く";
     fb.disabled = myLines.join(" ").length < 3;
     const out = document.createElement("div");
-    fb.addEventListener("click", () => askFeedback(myLines, fb, out));
+    const dialogue = ride.turns.map((t) => ({ who: t.who, text: t.text }));
+    fb.addEventListener("click", () => askFeedback(myLines, dialogue, fb, out));
     const again = document.createElement("button");
     again.type = "button";
     again.className = "primary";
@@ -452,14 +453,14 @@
   }
 
   // 会話のあとで、まとめて改善ポイントを聞く（いつものフィードバック API を使う）
-  async function askFeedback(lines, btn, out) {
+  async function askFeedback(lines, dialogue, btn, out) {
     btn.disabled = true;
     out.replaceChildren(h("p", "AIが確認しています…", "note"));
     try {
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: lines.join("\n").slice(0, 1200), theme: "対話モード（エレベーターでの雑談）", level: 3, templates: [] })
+        body: JSON.stringify({ text: lines.join("\n").slice(0, 1200), theme: "対話モード（エレベーターでの雑談）", level: 3, templates: [], dialogue })
       });
       if (!res.ok) throw new Error("feedback");
       const data = await res.json();

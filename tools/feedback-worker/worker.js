@@ -21,6 +21,9 @@ const SYSTEM_PROMPT = `あなたは英語を学ぶ日本人のための、やさ
   - original: 学習者が実際に書いた文（または句）をそのまま引用する
   - natural: 自然な言い方。学習者のレベルに合った、短く簡単な英語にする
   - reason: なぜ不自然かを日本語で1文
+- 文が途中で終わっている（例：「hi I'm」）、単語だけで文になっていない場合も、必ず improvements に入れる。
+  natural には、その場面に合うように完成させた短い例文を書く。
+- 会話の記録が渡されたときは、学習者（あなた）の発言だけを評価する。相手の質問に答えていない発言も improvements に入れる。
 - 直すところがなければ improvements は空の配列にする。無理に指摘を作らない。`;
 
 const RESPONSE_SCHEMA = {
@@ -73,7 +76,8 @@ How to talk:
 
 What to return:
 - reply: what you say next. For action "open", start a short conversation (greet and ask one easy question).
-  For action "close", you are getting off: react to the learner briefly and say a friendly goodbye, with no question.
+  For action "close", you are getting off: react to the learner briefly and say a friendly goodbye. Never ask a question
+  in "close", even if the learner's message is unfinished (then just say something kind like "No worries, see you next time!").
 - judge: only about the learner's latest message (ignore it for action "open").
   - relevant: true if the message responds to what you said, or is a reasonable way to start a conversation when the learner speaks first. Grammar mistakes do not matter. "(silence)" is false. An unfinished message that does not yet say anything (for example only "I'm going to") is false.
   - expressions: up to 4 useful conversational chunks (2 to 6 words) that the learner actually wrote, copied exactly.
@@ -246,13 +250,20 @@ export default {
     const theme = String(body.theme || "").slice(0, 50);
     const level = [1, 2, 3].includes(Number(body.level)) ? Number(body.level) : 1;
     const templates = clean(body.templates, 3, (t) => String(t).slice(0, 100));
+    // 対話モードからは、相手の発言も含めた会話の記録が届く（相手の質問に答えたかを見るため）
+    const dialogue = clean(body.dialogue, 24, (h) =>
+      h && (h.who === "me" || h.who === "partner")
+        ? (h.who === "me" ? "あなた" : "相手") + ": " + String(h.text || "").slice(0, MAX_TURN_CHARS)
+        : null
+    );
 
     const userPrompt = [
       `テーマ: ${theme}`,
       `レベル: ${level}（1=型を3つ使う、2=最初の型だけ、3=型なし）`,
       templates.length ? `使えるセリフの型: ${templates.join(" / ")}` : "セリフの型: なし",
-      "学習者の英文:",
-      text
+      ...(dialogue.length
+        ? ["会話の記録（相手＝AI、あなた＝学習者。評価するのは「あなた」の発言だけ）:", ...dialogue]
+        : ["学習者の英文:", text])
     ].join("\n");
 
     const result = await callGemini(env, SYSTEM_PROMPT, userPrompt, RESPONSE_SCHEMA, 0.3);
