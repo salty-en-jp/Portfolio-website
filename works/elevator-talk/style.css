@@ -61,9 +61,12 @@ textarea {
 .tabs {
   display: flex;
   gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .tab {
+  white-space: nowrap;
   padding: 8px 12px;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -605,5 +608,157 @@ textarea {
 
   .templates {
     font-size: 15px;
+  }
+}
+
+/* ---------- 対話モード ---------- */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef1f6;
+  color: #3a4250;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.dlg-setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.dlg-setup label {
+  display: grid;
+  gap: 4px;
+  color: #595959;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dlg-setup .note {
+  width: 100%;
+  margin: 0;
+}
+
+.dlg-stage {
+  margin-bottom: 20px;
+}
+
+.dlg-log {
+  display: grid;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.dlg-msg {
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f3f4f6;
+}
+
+.dlg-msg.is-me {
+  justify-self: end;
+  background: #222;
+  color: #fff;
+}
+
+.dlg-msg p {
+  margin: 2px 0 0;
+}
+
+.dlg-who {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.dlg-hidden {
+  color: #777;
+}
+
+.dlg-link {
+  margin: 4px 8px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dlg-hint-label {
+  margin: 0 0 4px;
+  color: #595959;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dlg-hints ul {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.dlg-hints li {
+  display: flex;
+  align-items: baseline;
+  margin: 2px 0;
+}
+
+.dlg-hints .floor-tag {
+  flex: none;
+  min-width: 6em;
+}
+
+.dlg-timer {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+#dlgSeconds {
+  font-size: 22px;
+}
+
+.dlg-turn textarea {
+  width: 100%;
+}
+
+.dlg-summary {
+  margin-bottom: 16px;
+}
+
+.dlg-unlock {
+  color: #2d6a4f;
+  font-weight: 700;
+}
+
+.dlg-results {
+  margin: 0 0 12px;
+  padding-left: 1.2em;
+}
+
+@media (max-width: 420px) {
+  .tab {
+    padding: 8px 7px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 340px) {
+  .tabs {
+    gap: 0;
+  }
+
+  .tab {
+    padding: 8px 4px;
   }
 }

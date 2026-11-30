@@ -38,8 +38,8 @@
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261130b">
-  <script src="../../analytics.js?v=20261130b" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261130c">
+  <script src="../../analytics.js?v=20261130c" defer></script>
 </head>
 <body>
   <header class="bar">
@@ -47,6 +47,7 @@
       <a class="back" href="../../#works">← Portfolio</a>
       <nav class="tabs" aria-label="モード切り替え">
         <button type="button" class="tab is-active" data-tab="talk" aria-pressed="true">エレベータートーク</button>
+        <button type="button" class="tab" data-tab="dialogue" aria-pressed="false">対話モード</button>
         <button type="button" class="tab" data-tab="check" aria-pressed="false">違和感チェック</button>
       </nav>
     </div>
@@ -156,6 +157,51 @@
       </section>
     </section>
 
+    <!-- 対話モード（試作） -->
+    <section id="dialogue" class="panel" hidden>
+      <h1>対話モード <span class="badge">試作</span></h1>
+      <p class="lead">エレベーターで乗り合わせた人と、英語でちょっとした雑談をします。やりとりを1回するごとに、エレベーターが1階上がります。</p>
+      <ol class="steps">
+        <li><strong>行き先の階を選んで乗る</strong>（最初は 2F まで。2F は相手から話しかけてきます）</li>
+        <li><strong>自分の番は10秒</strong>：マイクかスマホの音声入力がおすすめ。相手の返事は声で読み上げます</li>
+        <li><strong>着いたらふりかえり</strong>：相手の話に応じた返事と、新しい表現を使えた数で、次の階が開きます</li>
+      </ol>
+      <p class="note" id="dlgUnavailable" hidden>対話モードは準備中です。</p>
+
+      <div class="dlg-setup" id="dlgSetup">
+        <label>行き先
+          <select id="dlgDest"><option value="2">2F</option></select>
+        </label>
+        <button type="button" id="dlgStart" class="primary">乗る</button>
+        <p class="note" id="dlgProgress"></p>
+      </div>
+
+      <div class="stage dlg-stage" id="dlgStage" hidden>
+        <div class="elevator" aria-hidden="true">
+          <ol class="floors" id="dlgFloors"></ol>
+          <div class="car" id="dlgCar"></div>
+        </div>
+        <div class="card">
+          <p class="card-label" id="dlgFloorLabel">1F</p>
+          <div class="dlg-log" id="dlgLog" aria-live="polite"></div>
+          <div class="dlg-hints" id="dlgHints"></div>
+          <div class="dlg-turn" id="dlgTurn" hidden>
+            <p class="dlg-timer">あなたの番：残り <span id="dlgSeconds">10</span> 秒</p>
+            <label class="answer-label" for="dlgInput">英語で返事をする（Enter で送る）</label>
+            <textarea id="dlgInput" rows="2" placeholder="例：Hi! I'm going to the food court."></textarea>
+            <div class="actions">
+              <button type="button" id="dlgSend" class="primary">送る</button>
+              <button type="button" id="dlgMic" class="ghost" aria-pressed="false" hidden>マイクを使う</button>
+            </div>
+          </div>
+          <p class="note" id="dlgStatus"></p>
+        </div>
+      </div>
+
+      <div class="card dlg-summary" id="dlgSummary" hidden></div>
+      <p class="note">送信した文章は外部のAIサービス（Google Gemini）に送られます。個人情報は入力しないでください。</p>
+    </section>
+
     <!-- Odd-one-out check -->
     <section id="check" class="panel" hidden>
       <h1>違和感チェック</h1>
@@ -177,8 +223,10 @@
     <p>入力内容と記録は、このブラウザの中にだけ保存されます。このページでは、利用状況の把握のために Google アナリティクス（Cookie を使用）を利用しています。<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer">データの扱いについて</a></p>
   </footer>
 
-  <script src="config.js?v=20261130b"></script>
-  <script src="data.js?v=20261130b"></script>
-  <script src="app.js?v=20261130b"></script>
+  <script src="config.js?v=20261130c"></script>
+  <script src="data.js?v=20261130c"></script>
+  <script src="app.js?v=20261130c"></script>
+  <script src="building.js?v=20261130c"></script>
+  <script src="dialogue.js?v=20261130c"></script>
 </body>
 </html>
