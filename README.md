@@ -53,7 +53,7 @@
 ├── docs/
 │   ├── roadmap.md               # リニューアル計画（ガントチャート・完了条件）
 │   ├── elevator-talk-spec.md    # 英語学習ツールの仕様書
-│   └── elevator-talk-dialogue-spec.md  # 対話モードの企画・仕様（たたき台）
+│   └── elevator-talk-dialogue-spec.md  # 対話モードの企画・仕様
 ├── works/
 │   └── elevator-talk/           # 英語学習ツール Elevator Talk（静的ページ）
 ├── tools/
