@@ -775,3 +775,87 @@ textarea {
   color: #2d6a4f;
   font-weight: 600;
 }
+
+/* フロアマップと表現帳 */
+.dlg-collections {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.dlg-collection > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  cursor: pointer;
+}
+
+.dlg-collection > summary .note {
+  margin: 0;
+}
+
+.dlg-map {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #eee;
+}
+
+.dlg-floor {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.dlg-floor.is-locked {
+  display: block;
+  color: #999;
+  font-size: 13px;
+  text-align: center;
+}
+
+.dlg-floor-no {
+  color: #595959;
+  font-weight: 700;
+}
+
+.dlg-floor p {
+  margin: 0;
+}
+
+.dlg-floor-name {
+  color: #999;
+  font-weight: 600;
+}
+
+.dlg-floor.is-found .dlg-floor-name {
+  color: #222;
+}
+
+.dlg-floor-detail {
+  color: #777;
+  font-size: 13px;
+}
+
+.dlg-floor.is-complete .dlg-floor-detail {
+  color: #2d6a4f;
+}
+
+.dlg-floor.is-complete .dlg-floor-no::after {
+  content: " ★";
+  color: #c99a00;
+}
+
+.dlg-book {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.dlg-book li {
+  margin: 2px 0;
+}

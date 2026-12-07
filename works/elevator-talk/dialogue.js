@@ -27,7 +27,8 @@
     progress: $("dlgProgress"), stage: $("dlgStage"), floors: $("dlgFloors"), car: $("dlgCar"),
     floorLabel: $("dlgFloorLabel"), log: $("dlgLog"), hints: $("dlgHints"), turn: $("dlgTurn"),
     seconds: $("dlgSeconds"), input: $("dlgInput"), send: $("dlgSend"), mic: $("dlgMic"),
-    status: $("dlgStatus"), summary: $("dlgSummary")
+    status: $("dlgStatus"), summary: $("dlgSummary"),
+    mapCount: $("dlgMapCount"), map: $("dlgMap"), bookCount: $("dlgBookCount"), book: $("dlgBook")
   };
   if (!el.start) return;
 
@@ -74,8 +75,10 @@
     el.dest.replaceChildren();
     for (let f = 2; f <= state.unlocked; f++) el.dest.append(new Option(f + "F", String(f)));
     el.dest.value = String(Math.min(current, state.unlocked));
+    renderCollections();
     if (state.unlocked >= 100) {
-      el.progress.textContent = "いちばん上まで開きました。";
+      // 最上階は見せない（上限がないかのようにふるまう）
+      el.progress.textContent = "これまでに開いた階：" + state.unlocked + "F";
       return;
     }
     const next = state.unlocked + 1;
@@ -83,6 +86,51 @@
     el.progress.textContent =
       "次の階（" + next + "F）まで：評価できるやりとり " + Math.min(state.evaluated, n.evaluated) + "/" + n.evaluated +
       "・新しい表現 " + Math.min(state.newExpr, n.newExpr) + "/" + n.newExpr;
+  }
+
+  // ---------- フロアマップと表現帳 ----------
+  // マップは開いた階まで、上から並べる。施設の名前は会話で応じると、くわしい情報は自分から質問するとわかる
+  function renderCollections() {
+    if (!el.map) return;
+    let names = 0;
+    let details = 0;
+    const rows = [];
+    for (let f = state.unlocked; f >= 1; f--) {
+      const b = BUILDING.find((x) => x.floor === f);
+      const m = (b && state.map[b.id]) || {};
+      if (m.name) names++;
+      if (m.detail) details++;
+      const li = document.createElement("li");
+      li.className = "dlg-floor" + (m.name ? " is-found" : "") + (m.detail ? " is-complete" : "");
+      const no = document.createElement("span");
+      no.className = "dlg-floor-no";
+      no.textContent = f + "F";
+      const body = document.createElement("div");
+      const name = document.createElement("p");
+      name.className = "dlg-floor-name";
+      name.textContent = m.name && b ? b.name : "？？？";
+      const detail = document.createElement("p");
+      detail.className = "dlg-floor-detail";
+      detail.textContent = m.detail && b ? b.detail
+        : m.name ? "くわしいことは、まだわからない（この施設について、相手に質問してみよう）"
+          : "会話の中で、この階の施設が話題に出るかも";
+      body.append(name, detail);
+      li.append(no, body);
+      rows.push(li);
+    }
+    const more = document.createElement("li");
+    more.className = "dlg-floor is-locked";
+    more.textContent = "この上の階は、まだ開いていません";
+    el.map.replaceChildren(more, ...rows);
+    el.mapCount.textContent = "見つけた施設 " + names + "・くわしくわかった施設 " + details;
+
+    const list = state.phrasebook.slice().reverse();
+    el.bookCount.textContent = "集めた表現 " + list.length;
+    if (!list.length) {
+      el.book.replaceChildren(h("li", "まだありません。会話で、型にない言い回しを使うとここにたまります。", "muted"));
+    } else {
+      el.book.replaceChildren(...list.map((t) => h("li", t)));
+    }
   }
 
   // 行き先から、乗る階・話し始める人・手がかりを決める（仕様書 2〜3章）
@@ -449,6 +497,9 @@
       if (b) ul.append(li("見つけた施設：" + b.floor + "F " + b.name + (f.detail ? "（" + b.detail + "）" : "")));
     });
     frag.append(ul);
+    if (r.found.length || r.fresh.length) {
+      frag.append(h("p", "見つけた施設はフロアマップに、新しい表現は表現帳に入りました（このページの下）。", "note"));
+    }
 
     const actions = document.createElement("div");
     actions.className = "actions";

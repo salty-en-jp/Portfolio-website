@@ -38,8 +38,8 @@
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261130f">
-  <script src="../../analytics.js?v=20261130f" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261207">
+  <script src="../../analytics.js?v=20261207" defer></script>
 </head>
 <body>
   <header class="bar">
@@ -199,6 +199,19 @@
       </div>
 
       <div class="card dlg-summary" id="dlgSummary" hidden></div>
+
+      <div class="dlg-collections">
+        <details class="card dlg-collection" id="dlgMapBox">
+          <summary><strong>フロアマップ</strong><span class="note" id="dlgMapCount"></span></summary>
+          <p class="note">会話の中で相手が話した施設に応じると、名前がわかります。自分からその施設について質問すると、くわしいことがわかります。</p>
+          <ol class="dlg-map" id="dlgMap"></ol>
+        </details>
+        <details class="card dlg-collection" id="dlgBookBox">
+          <summary><strong>表現帳</strong><span class="note" id="dlgBookCount"></span></summary>
+          <p class="note">会話の中で、型にない言い回しを新しく使えたら、ここにたまります（新しい順）。</p>
+          <ul class="dlg-book" id="dlgBook"></ul>
+        </details>
+      </div>
       <p class="note">送信した文章は外部のAIサービス（Google Gemini）に送られます。個人情報は入力しないでください。</p>
     </section>
 
@@ -223,10 +236,10 @@
     <p>入力内容と記録は、このブラウザの中にだけ保存されます。このページでは、利用状況の把握のために Google アナリティクス（Cookie を使用）を利用しています。<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer">データの扱いについて</a></p>
   </footer>
 
-  <script src="config.js?v=20261130f"></script>
-  <script src="data.js?v=20261130f"></script>
-  <script src="app.js?v=20261130f"></script>
-  <script src="building.js?v=20261130f"></script>
-  <script src="dialogue.js?v=20261130f"></script>
+  <script src="config.js?v=20261207"></script>
+  <script src="data.js?v=20261207"></script>
+  <script src="app.js?v=20261207"></script>
+  <script src="building.js?v=20261207"></script>
+  <script src="dialogue.js?v=20261207"></script>
 </body>
 </html>
