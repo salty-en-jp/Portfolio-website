@@ -167,8 +167,33 @@
     el.floorLabel.textContent = ride.floor >= ride.dest ? ride.dest + "F に到着" : ride.floor + "F → " + ride.dest + "F";
   }
 
+  // 自分から話しかける最初の番（行き先 4F 以上）は、フロアマップで見つけた施設を話題の例として出す
+  function topicHint() {
+    const found = BUILDING.filter((x) => x.floor <= state.unlocked && state.map[x.id] && state.map[x.id].name);
+    const near = found.filter((x) => x.floor >= ride.start - 1 && x.floor <= ride.dest + 2);
+    const pool = (near.length ? near : found).slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    const box = document.createElement("div");
+    box.className = "dlg-topic";
+    box.append(h("p", "あなたから話しかける番。フロアマップで見つけた施設を話題にしてみよう", "dlg-hint-label"));
+    const ul = document.createElement("ul");
+    if (pool.length) {
+      pool.forEach((x) => {
+        const li = document.createElement("li");
+        const tag = h("span", x.floor + "F", "floor-tag");
+        li.append(tag, document.createTextNode(x.nameEn.replace(/\s*\(.*\)\s*$/, "")));
+        ul.append(li);
+      });
+      box.append(ul, h("p", "例：Have you been to the ___ on the 3rd floor?", "note"));
+    } else {
+      ul.append(h("li", "Hi! Where are you going?"), h("li", "Is it busy today?"));
+      box.append(ul, h("p", "まだ施設を見つけていないので、どこでも使える話しかけ方の例です。", "note"));
+    }
+    el.hints.append(box);
+  }
+
   function renderHints(firstTurn) {
     el.hints.replaceChildren();
+    if (firstTurn && !ride.partnerStarts) topicHint();
     let rows = [];
     if (ride.level === 1) rows = ONE_WAY_HINTS.map((t) => ["", t]);
     else if (ride.level === 2 || (ride.level === 3 && firstTurn)) rows = TALK_HINTS;
