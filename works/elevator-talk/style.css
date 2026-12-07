@@ -893,3 +893,48 @@ textarea {
   margin: 6px 0 0;
   color: #2d6a4f;
 }
+
+/* 上達記録 */
+.dlg-progress-table {
+  width: 100%;
+  margin: 10px 0 14px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.dlg-progress-table th,
+.dlg-progress-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+  vertical-align: top;
+}
+
+.dlg-progress-table tr:first-child th {
+  color: #595959;
+  font-size: 12px;
+}
+
+.dlg-progress-table td {
+  font-weight: 600;
+}
+
+.dlg-progress-lines {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dlg-progress-lines ul,
+.dlg-milestones {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .dlg-progress-lines {
+    grid-template-columns: 1fr;
+  }
+}

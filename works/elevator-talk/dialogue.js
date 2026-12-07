@@ -28,7 +28,8 @@
     floorLabel: $("dlgFloorLabel"), log: $("dlgLog"), hints: $("dlgHints"), turn: $("dlgTurn"),
     seconds: $("dlgSeconds"), input: $("dlgInput"), send: $("dlgSend"), mic: $("dlgMic"),
     status: $("dlgStatus"), summary: $("dlgSummary"), micState: $("dlgMicState"),
-    mapCount: $("dlgMapCount"), map: $("dlgMap"), bookCount: $("dlgBookCount"), book: $("dlgBook")
+    mapCount: $("dlgMapCount"), map: $("dlgMap"), bookCount: $("dlgBookCount"), book: $("dlgBook"),
+    progressBox: $("dlgProgressBox"), progressCount: $("dlgProgressCount"), progressBody: $("dlgProgressBody")
   };
   if (!el.start) return;
 
@@ -51,7 +52,11 @@
       newExpr: s.newExpr || 0,
       phrasebook: Array.isArray(s.phrasebook) ? s.phrasebook : [],
       map: s.map && typeof s.map === "object" ? s.map : {},
-      logs: Array.isArray(s.logs) ? s.logs : []
+      logs: Array.isArray(s.logs) ? s.logs : [],
+      // 最初の会話は、記録が50回を超えても消えないように別に残す（上達記録で比べるため）
+      firstLog: s.firstLog || (Array.isArray(s.logs) && s.logs[0]) || null,
+      milestones: Array.isArray(s.milestones) ? s.milestones : [],
+      rides: Number.isFinite(s.rides) ? s.rides : (Array.isArray(s.logs) ? s.logs.length : 0)
     };
   }
   function save(s) {
@@ -88,9 +93,83 @@
       "・新しい表現 " + Math.min(state.newExpr, n.newExpr) + "/" + n.newExpr;
   }
 
+  // ---------- 上達記録 ----------
+  // 最初の会話と最近の会話を並べ、数字と実際の発言で上達を見せる。10階ごとの記録も残す
+  function myLinesOf(log) {
+    return (log.turns || []).filter((t) => t.who === "me" && t.text !== "(silence)").map((t) => t.text);
+  }
+  function metrics(log) {
+    const lines = myLinesOf(log);
+    const words = lines.reduce((n, t) => n + (t.match(/[A-Za-z']+/g) || []).length, 0);
+    const myTurns = (log.turns || []).filter((t) => t.who === "me").length;
+    return {
+      at: log.at, dest: log.dest,
+      avgWords: lines.length ? Math.round((words / lines.length) * 10) / 10 : 0,
+      evaluated: log.evaluated || 0, myTurns,
+      newExpr: log.newExpr || 0, stuck: log.stuck || 0, escapes: log.escapes || 0
+    };
+  }
+  const day = (iso) => { try { const d = new Date(iso); return (d.getMonth() + 1) + "/" + d.getDate(); } catch (e) { return ""; } };
+
+  function renderProgress() {
+    if (!el.progressBox) return;
+    const latest = state.logs[state.logs.length - 1];
+    el.progressCount.textContent = "乗った回数 " + state.rides + "・開いた階 " + state.unlocked + "F";
+    if (!state.firstLog || !latest) {
+      el.progressBody.replaceChildren(h("p", "まだ記録がありません。乗るたびに、ここで最初の会話と最近の会話を比べられます。", "muted"));
+      return;
+    }
+    const a = metrics(state.firstLog);
+    const b = metrics(latest);
+    const same = state.firstLog.at === latest.at;
+    const table = document.createElement("table");
+    table.className = "dlg-progress-table";
+    const head = document.createElement("tr");
+    head.append(h("th", ""), h("th", "最初（" + day(a.at) + "・" + a.dest + "F）"), h("th", same ? "最近（まだ1回目）" : "最近（" + day(b.at) + "・" + b.dest + "F）"));
+    table.append(head);
+    const rows = [
+      ["1回の発言の平均語数", a.avgWords + " 語", b.avgWords + " 語"],
+      ["相手の話に応じた返事", a.evaluated + " / " + a.myTurns, b.evaluated + " / " + b.myTurns],
+      ["新しい表現", a.newExpr, b.newExpr],
+      ["詰まった回数", a.stuck, b.stuck],
+      ["逃げ道を使えた回数", a.escapes, b.escapes]
+    ];
+    rows.forEach(([label, x, y]) => {
+      const tr = document.createElement("tr");
+      tr.append(h("th", label), h("td", String(x)), h("td", String(y)));
+      table.append(tr);
+    });
+    const lines = document.createElement("div");
+    lines.className = "dlg-progress-lines";
+    [["最初の会話で話したこと", state.firstLog], ["最近の会話で話したこと", latest]].forEach(([title, log]) => {
+      const box = document.createElement("div");
+      box.append(h("p", title, "dlg-hint-label"));
+      const ul = document.createElement("ul");
+      const mine = myLinesOf(log);
+      (mine.length ? mine : ["（発言なし）"]).forEach((t) => ul.append(h("li", t)));
+      box.append(ul);
+      lines.append(box);
+    });
+    const parts = [table, lines];
+    if (state.milestones.length) {
+      const ms = document.createElement("div");
+      ms.append(h("p", "10階ごとの記録", "dlg-hint-label"));
+      const ul = document.createElement("ul");
+      ul.className = "dlg-milestones";
+      state.milestones.forEach((m) => {
+        ul.append(h("li", m.floor + "F 到達（" + day(m.at) + "）：平均 " + m.avgWords + " 語・応じた返事 " + m.evaluated + "/" + m.myTurns + "・「" + (m.lines[0] || "") + "」"));
+      });
+      ms.append(ul);
+      parts.push(ms);
+    }
+    parts.push(h("p", "1回ごとの数字は、行き先や相手によって上下します。何回か乗ってから見比べてみてください。", "note"));
+    el.progressBody.replaceChildren(...parts);
+  }
+
   // ---------- フロアマップと表現帳 ----------
   // マップは開いた階まで、上から並べる。施設の名前は会話で応じると、くわしい情報は自分から質問するとわかる
   function renderCollections() {
+    renderProgress();
     if (!el.map) return;
     let names = 0;
     let details = 0;
@@ -523,12 +602,19 @@
         unlockedNow = state.unlocked;
       }
     }
-    // 上達記録（あとで作る）のために、会話をブラウザに残しておく
-    state.logs.push({
+    // 上達記録のために、会話をブラウザに残しておく
+    const log = {
       at: ride.at, start: ride.start, dest: ride.dest, role: ride.role,
       turns: ride.turns, evaluated, newExpr: fresh.length, stuck: ride.stuck, escapes: ride.escapes
-    });
+    };
+    state.logs.push(log);
     state.logs = state.logs.slice(-50);
+    state.rides++;
+    if (!state.firstLog) state.firstLog = log;
+    // 10階ごとに、そのときの会話を上達記録に残す
+    if (unlockedNow && unlockedNow % 10 === 0) {
+      state.milestones.push({ floor: unlockedNow, ...metrics(log), lines: myLinesOf(log).slice(0, 6) });
+    }
     save(state);
     track("dlg_arrive", { dest: ride.dest, evaluated, new_expr: fresh.length });
 
@@ -573,6 +659,9 @@
     const frag = document.createDocumentFragment();
     frag.append(h("p", "到着しました：" + ride.dest + "F", "card-label"));
     if (r.unlockedNow) frag.append(h("p", "新しい階が開きました：" + r.unlockedNow + "F", "dlg-unlock"));
+    if (r.unlockedNow && r.unlockedNow % 10 === 0) {
+      frag.append(h("p", r.unlockedNow + "F に到達しました。今の会話を上達記録に残しました（このページの下）。", "note"));
+    }
     const ul = document.createElement("ul");
     ul.className = "dlg-results";
     ul.append(li("評価できるやりとり：" + r.evaluated + " / " + r.turns));
