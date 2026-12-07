@@ -859,3 +859,32 @@ textarea {
 .dlg-book li {
   margin: 2px 0;
 }
+
+.dlg-topic {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f5f7fb;
+}
+
+.dlg-topic ul {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.dlg-topic li {
+  display: flex;
+  align-items: baseline;
+  margin: 2px 0;
+}
+
+.dlg-topic .floor-tag {
+  flex: none;
+  min-width: 3.4em;
+}
+
+.dlg-topic .note {
+  margin: 0;
+}
