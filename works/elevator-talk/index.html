@@ -38,8 +38,8 @@
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261207b">
-  <script src="../../analytics.js?v=20261207b" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261207c">
+  <script src="../../analytics.js?v=20261207c" defer></script>
 </head>
 <body>
   <header class="bar">
@@ -163,7 +163,7 @@
       <p class="lead">エレベーターで乗り合わせた人と、英語でちょっとした雑談をします。やりとりを1回するごとに、エレベーターが1階上がります。</p>
       <ol class="steps">
         <li><strong>行き先の階を選んで乗る</strong>（最初は 2F まで。2F・3F は相手から、4F 以上は自分から話しかけます）</li>
-        <li><strong>自分の番は10秒</strong>：マイクかスマホの音声入力がおすすめ。相手の返事は声で読み上げます</li>
+        <li><strong>自分の番は10秒</strong>：「マイクを使う」がおすすめ（英語で聞き取ります。入力欄を押すとスマホのキーボードの音声入力になり、英語がうまく聞き取れないことがあります）。相手の返事は声で読み上げます</li>
         <li><strong>着いたらふりかえり</strong>：相手の話に応じた返事と、新しい表現を使えた数で、次の階が開きます</li>
       </ol>
       <p class="note" id="dlgUnavailable" hidden>対話モードは準備中です。</p>
@@ -193,6 +193,7 @@
               <button type="button" id="dlgSend" class="primary">送る</button>
               <button type="button" id="dlgMic" class="ghost" aria-pressed="false" hidden>マイクを使う</button>
             </div>
+            <p class="note dlg-mic-state" id="dlgMicState" aria-live="polite"></p>
           </div>
           <p class="note" id="dlgStatus"></p>
         </div>
@@ -236,10 +237,10 @@
     <p>入力内容と記録は、このブラウザの中にだけ保存されます。このページでは、利用状況の把握のために Google アナリティクス（Cookie を使用）を利用しています。<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer">データの扱いについて</a></p>
   </footer>
 
-  <script src="config.js?v=20261207b"></script>
-  <script src="data.js?v=20261207b"></script>
-  <script src="app.js?v=20261207b"></script>
-  <script src="building.js?v=20261207b"></script>
-  <script src="dialogue.js?v=20261207b"></script>
+  <script src="config.js?v=20261207c"></script>
+  <script src="data.js?v=20261207c"></script>
+  <script src="app.js?v=20261207c"></script>
+  <script src="building.js?v=20261207c"></script>
+  <script src="dialogue.js?v=20261207c"></script>
 </body>
 </html>
