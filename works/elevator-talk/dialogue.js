@@ -27,7 +27,7 @@
     progress: $("dlgProgress"), stage: $("dlgStage"), floors: $("dlgFloors"), car: $("dlgCar"),
     floorLabel: $("dlgFloorLabel"), log: $("dlgLog"), hints: $("dlgHints"), turn: $("dlgTurn"),
     seconds: $("dlgSeconds"), input: $("dlgInput"), send: $("dlgSend"), mic: $("dlgMic"),
-    status: $("dlgStatus"), summary: $("dlgSummary"),
+    status: $("dlgStatus"), summary: $("dlgSummary"), micState: $("dlgMicState"),
     mapCount: $("dlgMapCount"), map: $("dlgMap"), bookCount: $("dlgBookCount"), book: $("dlgBook")
   };
   if (!el.start) return;
@@ -340,8 +340,8 @@
     el.seconds.textContent = String(TURN_SECONDS);
     clearInterval(turnTimer);
     turnTimer = setInterval(tickTurn, 200);
-    if (micOn) startMic();
-    el.input.focus({ preventScroll: true });
+    // マイクを使うときは入力欄を選ばない（スマホのキーボードが開き、キーボードの音声入力に切りかわるのを防ぐ）
+    if (micOn) { retries = 0; startMic(); } else el.input.focus({ preventScroll: true });
   }
 
   function tickTurn() {
@@ -385,40 +385,102 @@
   el.start.addEventListener("click", startRide);
 
   // ---------- マイク（使えるブラウザだけ） ----------
+  // スマホのブラウザは、少し黙るとマイクを自動で止める。前のマイクが止まりきる前に次を起動すると失敗する。
+  // そのため、マイクは1つずつ順に起動し、自分の番のあいだは止まっても自動で再開する。
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null;
-  let micOn = false;
+  let recognition = null;   // いま動いている（または止まりかけの）マイク
+  let micOn = false;        // マイクを使う設定
+  let listening = false;    // いま聞き取っているか
+  let wantListening = false; // 自分の番の間は聞き取りたい
+  let retries = 0;
+  let heardBefore = "";     // マイクを再開したとき、それまでに聞き取った分を残す
+
+  function micLabel() {
+    if (!micOn) return "マイクを使う";
+    if (listening) return "聞き取り中…（押すとオフ）";
+    return wantListening ? "マイクを再開する" : "マイクを使う（オン）";
+  }
+  function paintMic() {
+    el.mic.textContent = micLabel();
+    el.mic.setAttribute("aria-pressed", micOn ? "true" : "false");
+    el.mic.classList.toggle("is-on", micOn && listening);
+    if (el.micState) {
+      el.micState.textContent = !micOn ? ""
+        : listening ? "● 英語で聞き取っています。入力欄は押さずに、そのまま話してください。"
+          : wantListening ? "マイクが止まっています。「マイクを再開する」を押してください。" : "";
+    }
+  }
+
   if (Recognition) {
     el.mic.hidden = false;
     el.mic.addEventListener("click", () => {
+      const turnActive = ride && !el.turn.hidden;
+      if (micOn && turnActive && !listening) {
+        // 止まっていたマイクを、ボタンを押して再開する（スマホでは押した操作から起動するのが確実）
+        retries = 0;
+        startMic();
+        return;
+      }
       micOn = !micOn;
-      el.mic.textContent = micOn ? "マイク使用中（押すとオフ）" : "マイクを使う";
-      el.mic.setAttribute("aria-pressed", micOn ? "true" : "false");
-      el.mic.classList.toggle("is-on", micOn);
-      if (micOn && ride && !el.turn.hidden) startMic();
+      if (micOn && turnActive) { retries = 0; startMic(); }
       if (!micOn) stopMic();
+      paintMic();
     });
+    paintMic();
   }
+
   function startMic() {
-    if (!Recognition || recognition) return;
+    if (!Recognition || !micOn) return;
+    wantListening = true;
+    if (recognition) { paintMic(); return; } // 前のマイクが止まりきるのを待つ（onend から再開する）
+    const r = new Recognition();
+    recognition = r;
+    r.lang = "en-US";
+    r.interimResults = true;
+    r.continuous = true;
+    heardBefore = el.input.value.trim();
+    r.onresult = (event) => {
+      let text = "";
+      for (let i = 0; i < event.results.length; i++) text += event.results[i][0].transcript;
+      el.input.value = (heardBefore ? heardBefore + " " : "") + text.trim();
+      retries = 0;
+    };
+    r.onerror = (event) => {
+      if (event && (event.error === "not-allowed" || event.error === "service-not-allowed")) {
+        micOn = false;
+        wantListening = false;
+        el.status.textContent = "マイクの使用が許可されていません。ブラウザの設定で許可するか、キーボードで入力してください。";
+      }
+    };
+    r.onend = () => {
+      if (recognition === r) recognition = null;
+      listening = false;
+      // 自分の番のあいだに止まったら、少し待って再開する（回数に上限を設ける）
+      if (wantListening && micOn && ride && !el.turn.hidden && retries < 8) {
+        retries++;
+        setTimeout(startMic, 250);
+      }
+      paintMic();
+    };
     try {
-      recognition = new Recognition();
-      recognition.lang = "en-US";
-      recognition.interimResults = true;
-      recognition.continuous = true;
-      recognition.onresult = (event) => {
-        let text = "";
-        for (let i = 0; i < event.results.length; i++) text += event.results[i][0].transcript;
-        el.input.value = text.trim();
-      };
-      recognition.onend = () => { recognition = null; };
-      recognition.start();
-    } catch (e) { recognition = null; }
+      r.start();
+      listening = true;
+    } catch (e) {
+      // 前のマイクがまだ動いているなど。少し待ってやり直す
+      if (recognition === r) recognition = null;
+      listening = false;
+      if (retries < 8) { retries++; setTimeout(startMic, 300); }
+    }
+    paintMic();
   }
+
   function stopMic() {
+    wantListening = false;
     const r = recognition;
-    recognition = null;
-    try { if (r) r.stop(); } catch (e) { /* 止まっている */ }
+    listening = false;
+    // recognition は onend が来るまで残し、次の起動はそのあとにする
+    try { if (r) r.abort(); } catch (e) { if (recognition === r) recognition = null; }
+    paintMic();
   }
 
   // ---------- 到着とふりかえり ----------

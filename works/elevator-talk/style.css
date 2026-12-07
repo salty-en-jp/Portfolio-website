@@ -888,3 +888,8 @@ textarea {
 .dlg-topic .note {
   margin: 0;
 }
+
+.dlg-mic-state {
+  margin: 6px 0 0;
+  color: #2d6a4f;
+}
