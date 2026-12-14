@@ -73,10 +73,14 @@
   }
   let state = load();
 
-  // 次の階を開くのに必要な数（5階ごとに、それぞれ＋1）
+  // 次の階を開くのに必要な数。はじめは低くして、最初の数回で飽きないようにする（2026-12-14 に変更）
+  //   評価できるやりとり：3回から、5階ごとに＋1
+  //   新しい表現　　　　：1回から、10階ごとに＋1
   function need(nextFloor) {
-    const k = Math.floor((nextFloor - 1) / 5);
-    return { evaluated: 5 + k, newExpr: 2 + k };
+    return {
+      evaluated: 3 + Math.floor((nextFloor - 1) / 5),
+      newExpr: 1 + Math.floor((nextFloor - 1) / 10)
+    };
   }
 
   function track(name, params) {
