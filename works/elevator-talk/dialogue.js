@@ -11,6 +11,12 @@
   const STORE_KEY = "elevatorTalk.dialogue";
   const MISTAKES_KEY = "elevatorTalk.mistakes";
   const ROLES = ["shopper", "staff", "tourist", "gym", "student", "worker"];
+  const FIRST_EXAMPLES = [
+    "Hi! I'm going up to the 3rd floor.",
+    "Yes! I'm going to the bookstore.",
+    "Hello! It's busy today, isn't it?",
+    "Hi! Where are you going?"
+  ];
 
   // レベルごとの手がかり（仕様書 3章）
   const ONE_WAY_HINTS = ["Hi! / Hello!", "I'm going to ___.", "Nice to meet you."];
@@ -56,7 +62,9 @@
       // 最初の会話は、記録が50回を超えても消えないように別に残す（上達記録で比べるため）
       firstLog: s.firstLog || (Array.isArray(s.logs) && s.logs[0]) || null,
       milestones: Array.isArray(s.milestones) ? s.milestones : [],
-      rides: Number.isFinite(s.rides) ? s.rides : (Array.isArray(s.logs) ? s.logs.length : 0)
+      rides: Number.isFinite(s.rides) ? s.rides : (Array.isArray(s.logs) ? s.logs.length : 0),
+      aiCalls: s.aiCalls || 0,
+      aiFailures: s.aiFailures || 0
     };
   }
   function save(s) {
@@ -163,6 +171,7 @@
       parts.push(ms);
     }
     parts.push(h("p", "1回ごとの数字は、行き先や相手によって上下します。何回か乗ってから見比べてみてください。", "note"));
+    if (state.aiCalls) parts.push(h("p", "AI の返事が来なかった回数：" + state.aiFailures + "（呼び出し " + state.aiCalls + " 回中）", "note"));
     el.progressBody.replaceChildren(...parts);
   }
 
@@ -360,6 +369,7 @@
       // 古いサーバー（フィードバック専用）は reply を返さない
       err.notReady = res.status === 400 || (res.ok && typeof data.reply !== "string");
       err.limit = res.status === 429;
+      err.busy = res.status === 503 || data.status === 503;
       throw err;
     }
     return data;
@@ -367,13 +377,63 @@
 
   function showError(err) {
     el.turn.hidden = true;
-    el.status.textContent = err.notReady
-      ? "対話モード用のサーバーがまだ更新されていません。しばらくしてからもう一度試してください。"
-      : err.limit
-        ? "今日の利用の上限に達しました。時間をおいてもう一度試してください。"
-        : "相手の返事を受け取れませんでした。通信を確かめて、もう一度乗ってください。";
+    el.status.textContent = err.quit
+      ? "乗車をやめました。行き先を選んで、もう一度乗れます。"
+      : err.notReady
+        ? "対話モード用のサーバーがまだ更新されていません。しばらくしてからもう一度試してください。"
+        : err.limit
+          ? "今日の利用の上限に達しました。時間をおいてもう一度試してください。"
+          : "相手の返事を受け取れませんでした。通信を確かめて、もう一度乗ってください。";
     el.setup.hidden = false;
     ride = null;
+  }
+
+  // 相手の返事を受け取れなかったとき、乗車を最初からにせず、その番だけ送り直せるようにする
+  function offerRetry(err) {
+    return new Promise((resolve) => {
+      el.status.textContent = "";
+      const box = document.createElement("div");
+      box.className = "dlg-retry";
+      box.append(h("p", err.busy
+        ? "AI が混み合っています。少し待ってから、もう一度送ってください（あなたの返事は消えていません）。"
+        : "相手の返事を受け取れませんでした。通信を確かめて、もう一度送ってください（あなたの返事は消えていません）。"));
+      const again = document.createElement("button");
+      again.type = "button";
+      again.className = "primary";
+      again.textContent = "もう一度送る";
+      const quit = document.createElement("button");
+      quit.type = "button";
+      quit.className = "ghost";
+      quit.textContent = "この乗車をやめる";
+      const row = document.createElement("div");
+      row.className = "actions";
+      row.append(again, quit);
+      box.append(row);
+      el.status.after(box);
+      again.addEventListener("click", () => { box.remove(); resolve(true); });
+      quit.addEventListener("click", () => { box.remove(); resolve(false); });
+      box.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  // 相手に話してもらう。失敗したら、送り直すかやめるかを選んでもらう。
+  // AI の呼び出し回数と、返事が来なかった回数も数える（W12 で直す前と後を比べるため）
+  async function askPartner(action) {
+    for (;;) {
+      el.status.textContent = action === "open" ? "相手が話しかけてきます…" : "相手が考えています…";
+      state.aiCalls++;
+      try {
+        const data = await callChat(action);
+        save(state);
+        return data;
+      } catch (err) {
+        state.aiFailures++;
+        save(state);
+        if (err.notReady || err.limit) { showError(err); return null; }
+        const retry = await offerRetry(err);
+        if (!retry) { showError({ quit: true }); return null; }
+      }
+    }
   }
 
   async function startRide() {
@@ -390,14 +450,12 @@
     paintElevator();
     track("dlg_start", { dest: ride.dest });
     if (ride.partnerStarts) {
-      el.status.textContent = "相手が話しかけてきます…";
-      try {
-        const data = await callChat("open");
-        ride.turns.push({ who: "partner", text: data.reply });
-        addBubble("partner", data.reply);
-        el.status.textContent = "";
-        await speak(data.reply);
-      } catch (e) { showError(e); return; }
+      const data = await askPartner("open");
+      if (!data) return;
+      ride.turns.push({ who: "partner", text: data.reply });
+      addBubble("partner", data.reply);
+      el.status.textContent = "";
+      await speak(data.reply);
     } else {
       el.status.textContent = "あなたから話しかけてみましょう。";
     }
@@ -413,7 +471,11 @@
     const firstTurn = !ride.turns.some((t) => t.who === "me");
     renderHints(firstTurn);
     el.input.value = "";
+    // 例文は乗車の最初の番だけ。毎回同じ文にならないように、いくつかから選ぶ
+    el.input.placeholder = firstTurn ? "例：" + FIRST_EXAMPLES[Math.floor(Math.random() * FIRST_EXAMPLES.length)] : "";
     el.turn.hidden = false;
+    // スマホでは会話の欄が下にあるので、入力欄とマイクのボタンが見える所まで動かす
+    el.turn.scrollIntoView({ block: "nearest", behavior: "smooth" });
     el.send.disabled = false;
     turnEnds = Date.now() + TURN_SECONDS * 1000;
     el.seconds.textContent = String(TURN_SECONDS);
@@ -441,18 +503,17 @@
     ride.turns.push({ who: "me", text });
     addBubble("me", raw.length ? raw : "（時間切れ）");
     el.turn.hidden = true;
+    el.hints.replaceChildren();
     ride.floor++;
     paintElevator();
     const last = ride.floor >= ride.dest;
-    el.status.textContent = "相手が考えています…";
-    try {
-      const data = await callChat(last ? "close" : "reply");
-      if (data.judge) ride.judged.push({ text, ...data.judge });
-      ride.turns.push({ who: "partner", text: data.reply });
-      addBubble("partner", data.reply);
-      el.status.textContent = "";
-      await speak(data.reply);
-    } catch (e) { showError(e); return; }
+    const data = await askPartner(last ? "close" : "reply");
+    if (!data) return;
+    if (data.judge) ride.judged.push({ text, ...data.judge });
+    ride.turns.push({ who: "partner", text: data.reply });
+    addBubble("partner", data.reply);
+    el.status.textContent = "";
+    await speak(data.reply);
     if (last) arrive();
     else beginTurn();
   }
@@ -708,7 +769,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: lines.join("\n").slice(0, 1200), theme: "対話モード（エレベーターでの雑談）", level: 3, templates: [], dialogue })
       });
-      if (!res.ok) throw new Error("feedback");
+      if (!res.ok) { const e = new Error("feedback"); e.busy = res.status === 503; throw e; }
       const data = await res.json();
       const imps = Array.isArray(data.improvements) ? data.improvements : [];
       const frag = document.createDocumentFragment();
@@ -733,7 +794,9 @@
       frag.append(h("p", "AIの指摘はまちがうこともあります。自分の感覚でも確かめてください。", "muted small"));
       out.replaceChildren(frag);
     } catch (e) {
-      out.replaceChildren(h("p", "改善ポイントを取得できませんでした。時間をおいてもう一度試してください。", "error"));
+      out.replaceChildren(h("p", e.busy
+        ? "AI が混み合っています。少し待ってから、もう一度押してください。"
+        : "改善ポイントを取得できませんでした。時間をおいてもう一度試してください。", "error"));
       btn.disabled = false;
     }
   }

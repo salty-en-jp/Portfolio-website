@@ -83,6 +83,8 @@ What to return:
 - reply: what you say next. For action "open", start a short conversation (greet and ask one easy question).
   For action "close", you are getting off: react to the learner briefly and say a friendly goodbye. Never ask a question
   in "close", even if the learner's message is unfinished (then just say something kind like "No worries, see you next time!").
+  If the learner asked you a question, answer it in a few words first, then say goodbye
+  (for example "Yes, almost every day! Have a good one, bye!").
 - judge: only about the learner's latest message (ignore it for action "open").
   - relevant: true if the message responds to what you said, or is a reasonable way to start a conversation when the learner speaks first. Grammar mistakes do not matter. "(silence)" is false. An unfinished message that does not yet say anything (for example only "I'm going to") is false.
   - expressions: up to 4 useful conversational chunks (2 to 6 words) that the learner actually wrote, copied exactly.
@@ -123,7 +125,21 @@ function clean(list, max, mapItem) {
   return (Array.isArray(list) ? list : []).slice(0, max).map(mapItem).filter(Boolean);
 }
 
+// Gemini が混み合っている（503）ときは、少し待って2回までやり直す
+const RETRY_WAITS_MS = [700, 1500];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function callGemini(env, systemPrompt, userPrompt, schema, temperature) {
+  let result;
+  for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt++) {
+    if (attempt > 0) await wait(RETRY_WAITS_MS[attempt - 1]);
+    result = await callGeminiOnce(env, systemPrompt, userPrompt, schema, temperature);
+    if (result.upstreamStatus !== 503) break;
+  }
+  return result;
+}
+
+async function callGeminiOnce(env, systemPrompt, userPrompt, schema, temperature) {
   const model = env.GEMINI_MODEL || DEFAULT_MODEL;
   let upstream;
   try {
@@ -147,8 +163,9 @@ async function callGemini(env, systemPrompt, userPrompt, schema, temperature) {
     return { error: "upstream_unreachable", status: 502 };
   }
   if (!upstream.ok) {
-    // 429 は無料枠の上限に達したとき
-    return { error: "upstream", upstreamStatus: upstream.status, status: upstream.status === 429 ? 429 : 502 };
+    // 429 は無料枠の上限に達したとき、503 は Gemini が混み合っているとき（やり直しても続いたら、そのまま伝える）
+    const st = upstream.status;
+    return { error: st === 503 ? "busy" : "upstream", upstreamStatus: st, status: st === 429 ? 429 : st === 503 ? 503 : 502 };
   }
   try {
     const data = await upstream.json();

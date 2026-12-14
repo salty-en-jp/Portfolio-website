@@ -938,3 +938,16 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+.dlg-retry {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff4e5;
+}
+
+.dlg-retry p {
+  margin: 0 0 8px;
+  color: #8a4b00;
+  font-weight: 600;
+}
