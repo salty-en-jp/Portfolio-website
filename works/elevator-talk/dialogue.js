@@ -7,7 +7,8 @@
 
   const ENDPOINT = (window.ELEVATOR_TALK_CONFIG || {}).feedbackEndpoint || "";
   const BUILDING = window.BUILDING || [];
-  const TURN_SECONDS = 10;
+  // 自分の番の持ち時間は、行き先の階で変える（はじめは長く、上の階ほどとっさに返す練習に）
+  const turnSeconds = (dest) => (dest <= 3 ? 20 : dest <= 5 ? 15 : 10);
   const STORE_KEY = "elevatorTalk.dialogue";
   const MISTAKES_KEY = "elevatorTalk.mistakes";
   const ROLES = ["shopper", "staff", "tourist", "gym", "student", "worker"];
@@ -477,8 +478,9 @@
     // スマホでは会話の欄が下にあるので、入力欄とマイクのボタンが見える所まで動かす
     el.turn.scrollIntoView({ block: "nearest", behavior: "smooth" });
     el.send.disabled = false;
-    turnEnds = Date.now() + TURN_SECONDS * 1000;
-    el.seconds.textContent = String(TURN_SECONDS);
+    const secs = turnSeconds(ride.dest);
+    turnEnds = Date.now() + secs * 1000;
+    el.seconds.textContent = String(secs);
     clearInterval(turnTimer);
     turnTimer = setInterval(tickTurn, 200);
     // マイクを使うときは入力欄を選ばない（スマホのキーボードが開き、キーボードの音声入力に切りかわるのを防ぐ）
